@@ -16,3 +16,4 @@ mlflow==3.19.0
 tqdm==4.70.2
 pytest==9.2.0
 ruff==0.17.8
+anthropic==2.23.0

@@ -148,7 +148,7 @@ twm/
     full_ft.py          Qwen2.5-0.5B full fine-tune
     tiny_transformer.py ~5M-param encoder-decoder trained from scratch
   planner.py
-  policy.py             policy-LLM client (API), temperature 0, retries, call counter, cost estimate
+  policy.py             policy-LLM client (API), response cache, retries, call counter, cost estimate
   metrics.py            open/closed-loop metrics, paired bootstrap CI, exact paired sign test
   logging_utils.py      JSONL episode logs, MLflow helpers
 scripts/
@@ -296,7 +296,7 @@ Defaults: `K = 4`, `λ = 2.0`. With predictor `none`, `K = 1`.
 
 ## 8. Policy LLM
 
-- One fixed model for all conditions, set in `.env` (`POLICY_MODEL`). Temperature 0. Same prompt template for all conditions.
+- One fixed model for all conditions, set in `.env` (`POLICY_MODEL`; currently `claude-haiku-5-5`). Same prompt template and low effort for all conditions. Current Claude models reject `temperature`, so reproducibility comes from the response cache below: every prompt is sent once and every rerun and predictor reads the same cached answer.
 - `policy.py` counts calls and tokens and estimates cost before every run. Runs that exceed `config.budget_usd_per_run` (default 2.0) must stop and ask (see §0.3).
 - Cache responses on disk keyed by (prompt hash, model) in `data/policy_cache/` so reruns are free and reproducible.
 
