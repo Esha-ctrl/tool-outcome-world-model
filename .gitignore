@@ -6,3 +6,4 @@ mlruns/
 __pycache__/
 _to_delete/
 *.egg-info/
+CLAUDE.md
