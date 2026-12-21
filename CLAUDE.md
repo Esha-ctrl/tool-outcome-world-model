@@ -108,7 +108,7 @@ When you need permission, ask in one short paragraph of its own that names the a
 **Install command (laptop):**
 
 ```bash
-pip install --index-url https://download.pytorch.org/whl/cpu torch==<pinned>
+pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
 pip install -r requirements.txt
 ```
 

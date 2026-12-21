@@ -113,7 +113,7 @@ Python 3.12, CPU is enough for everything except the two Qwen fine-tunes (run th
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install --index-url https://download.pytorch.org/whl/cpu torch==<pinned>
+pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
 pip install -r requirements.txt
 cp .env.example .env            # add your policy-LLM API key
 
