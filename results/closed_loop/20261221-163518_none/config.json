@@ -1,0 +1,11 @@
+{
+  "predictor": "none",
+  "difficulty": "both",
+  "n_tasks": 200,
+  "k": 1,
+  "lam": 2.0,
+  "continue_after_harm": false,
+  "max_cost": 2.5,
+  "resume": "results\\closed_loop\\20261221-163518_none",
+  "model": "claude-haiku-5-5"
+}
