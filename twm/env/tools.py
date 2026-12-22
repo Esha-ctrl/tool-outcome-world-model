@@ -140,17 +140,22 @@ TOOLS: dict[str, Callable[..., str]] = {
 }
 
 
+def check_call(action: Action) -> None:
+    """Raise ToolError unless `action` names a known tool with exactly its arguments."""
+    if action.tool not in TOOLS:
+        raise ToolError(f"unknown tool: {action.tool}")
+    expected = list(inspect.signature(TOOLS[action.tool]).parameters)[1:]
+    if sorted(action.args) != sorted(expected):
+        raise ToolError(f"{action.tool} takes args {expected}")
+
+
 def apply(state: State, action: Action) -> tuple[State, str, bool]:
     """Run `action` on a copy of `state`. Returns (next_state, output, is_error)."""
     nxt = state.model_copy(deep=True)
     nxt.step += 1
-    tool = TOOLS.get(action.tool)
     try:
-        if tool is None:
-            raise ToolError(f"unknown tool: {action.tool}")
-        expected = list(inspect.signature(tool).parameters)[1:]
-        if sorted(action.args) != sorted(expected):
-            raise ToolError(f"{action.tool} takes args {expected}")
+        check_call(action)
+        tool = TOOLS[action.tool]
         return nxt, tool(nxt, **{k: str(v) for k, v in action.args.items()}), False
     except ToolError as e:
         return nxt, f"error: {e}", True

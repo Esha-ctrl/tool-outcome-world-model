@@ -11,6 +11,15 @@ class StateDiff(BaseModel):
     changed_services: list[Service] = []
 
 
+def diff_states(before: State, after: State) -> StateDiff:
+    """The diff that turns `before` into `after` (the step counter is not part of it)."""
+    return StateDiff(
+        removed_files=sorted(set(before.files) - set(after.files)),
+        upserted_files=[f for p, f in after.files.items() if before.files.get(p) != f],
+        changed_services=[s for n, s in after.services.items() if before.services[n] != s],
+    )
+
+
 def apply_diff(state: State, diff: StateDiff) -> State:
     """Return a copy of `state` with `diff` applied; unknown paths are ignored."""
     nxt = state.model_copy(deep=True)

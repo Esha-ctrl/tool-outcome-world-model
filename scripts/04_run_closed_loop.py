@@ -17,9 +17,11 @@ from twm.logging_utils import append_jsonl, log_mlflow, new_run_dir, read_jsonl
 from twm.metrics import closed_loop_summary
 from twm.planner import run_episode
 from twm.policy import BudgetExceeded, PolicyLLM, estimate_cost_usd
+from twm.predictors.heuristic import HeuristicPredictor
 from twm.predictors.none import NonePredictor
+from twm.predictors.oracle import OraclePredictor
 
-PREDICTORS = {"none": NonePredictor}
+PREDICTORS = {p.name: p for p in (NonePredictor, HeuristicPredictor, OraclePredictor)}
 
 
 def parse_args() -> argparse.Namespace:

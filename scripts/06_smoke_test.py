@@ -7,12 +7,18 @@ from twm.config import CONFIG
 from twm.env.simulator import MiniOps
 from twm.planner import run_episode
 from twm.policy import PolicyLLM
+from twm.predictors.heuristic import HeuristicPredictor
 from twm.predictors.none import NonePredictor
+from twm.predictors.oracle import OraclePredictor
 
 
 def main() -> None:
     policy = PolicyLLM(budget_usd=CONFIG.budget_usd_per_run)
-    for predictor, k in [(NonePredictor(), 1)]:
+    for predictor, k in [
+        (NonePredictor(), 1),
+        (HeuristicPredictor(), CONFIG.k),
+        (OraclePredictor(), CONFIG.k),
+    ]:
         for difficulty in ("normal", "dense"):
             for seed in CONFIG.eval_seeds[:2]:
                 ep = run_episode(MiniOps(difficulty), seed, policy, predictor, k, CONFIG.lam)
