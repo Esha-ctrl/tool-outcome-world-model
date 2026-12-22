@@ -36,7 +36,9 @@ def git_commit() -> str:
 
 
 def log_mlflow(experiment: str, params: dict[str, Any], metrics: dict[str, float]) -> None:
-    mlflow.set_tracking_uri(Path("mlruns").resolve().as_uri())
+    # MLflow 3.x refuses the plain file store; a SQLite file keeps everything in ./mlruns.
+    Path("mlruns").mkdir(exist_ok=True)
+    mlflow.set_tracking_uri("sqlite:///mlruns/mlflow.db")
     mlflow.set_experiment(experiment)
     with mlflow.start_run():
         mlflow.log_params({**params, "git_commit": git_commit()})
