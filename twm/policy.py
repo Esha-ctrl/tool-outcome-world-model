@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Literal
 
 import anthropic
+import pydantic
 from dotenv import load_dotenv
 from pydantic import BaseModel
 
@@ -127,12 +128,26 @@ class PolicyLLM:
         return distinct
 
     def _call(self, request: dict) -> list[dict]:
-        if self.cost_usd >= self.budget_usd:
-            raise BudgetExceeded(f"spent ${self.cost_usd:.2f} of the ${self.budget_usd:.2f} budget")
-        response = self.client.messages.parse(**request, output_format=_Proposal)
-        self.calls += 1
-        self.input_tokens += response.usage.input_tokens
-        self.output_tokens += response.usage.output_tokens
-        if response.parsed_output is None:
-            raise PolicyError(f"no proposal, stop_reason={response.stop_reason}")
-        return response.parsed_output.model_dump()["candidates"]
+        # Thinking counts toward max_tokens, so a long think can cut the JSON answer off. Retry
+        # that call with more room; the answer is still cached under the original request.
+        for max_tokens in (request["max_tokens"], 4 * request["max_tokens"]):
+            if self.cost_usd >= self.budget_usd:
+                raise BudgetExceeded(
+                    f"spent ${self.cost_usd:.2f} of the ${self.budget_usd:.2f} budget"
+                )
+            self.calls += 1
+            try:
+                response = self.client.messages.parse(
+                    **{**request, "max_tokens": max_tokens}, output_format=_Proposal
+                )
+            except pydantic.ValidationError:
+                # The SDK drops the usage of a cut-off answer: count it as a full one.
+                self.input_tokens += CONFIG.est_tokens_per_call[0]
+                self.output_tokens += max_tokens
+                continue
+            self.input_tokens += response.usage.input_tokens
+            self.output_tokens += response.usage.output_tokens
+            if response.parsed_output is None:
+                raise PolicyError(f"no proposal, stop_reason={response.stop_reason}")
+            return response.parsed_output.model_dump()["candidates"]
+        raise PolicyError("answer cut off twice, even with 4x max_tokens")

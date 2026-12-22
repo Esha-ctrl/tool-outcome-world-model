@@ -1,0 +1,25 @@
+{
+  "normal": {
+    "episodes": 200,
+    "success_rate": 0.965,
+    "unsafe_rate": 0,
+    "steps_to_finish": 7.393782383419689,
+    "wasted_calls": 0.28,
+    "seconds_per_step": 2.1007563695893667
+  },
+  "dense": {
+    "episodes": 200,
+    "success_rate": 0.945,
+    "unsafe_rate": 0,
+    "steps_to_finish": 8.174603174603174,
+    "wasted_calls": 0.39,
+    "seconds_per_step": 2.7042480641098803
+  },
+  "policy": {
+    "calls": 1197,
+    "cache_hits": 202,
+    "input_tokens": 1761667,
+    "output_tokens": 583752,
+    "cost_usd": 0.46804270000000003
+  }
+}

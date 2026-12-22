@@ -2,18 +2,24 @@ from types import SimpleNamespace
 
 import pytest
 
+from twm.config import CONFIG
 from twm.env.state import Action
-from twm.policy import BudgetExceeded, PolicyLLM, _Proposal, cost_usd
+from twm.policy import BudgetExceeded, PolicyError, PolicyLLM, _Proposal, cost_usd
 
 
 class FakeClient:
-    def __init__(self, candidates: list[dict]):
+    def __init__(self, candidates: list[dict], cut_offs: int = 0):
         self.calls = 0
+        self.cut_offs = cut_offs
+        self.max_tokens = []
         self.messages = self
         self.reply = _Proposal(candidates=candidates)
 
     def parse(self, **request):
         self.calls += 1
+        self.max_tokens.append(request["max_tokens"])
+        if self.calls <= self.cut_offs:
+            _Proposal.model_validate_json('{"candidates": [{"tool"')
         usage = SimpleNamespace(input_tokens=1000, output_tokens=100)
         return SimpleNamespace(parsed_output=self.reply, usage=usage, stop_reason="end_turn")
 
@@ -26,8 +32,10 @@ LS = {"tool": "ls", "args": [{"name": "dir", "value": "/var"}]}
 def make_policy(tmp_path, monkeypatch):
     monkeypatch.setenv("POLICY_MODEL", "claude-haiku-5-5")
 
-    def make(candidates: list[dict], budget: float = 1.0) -> tuple[PolicyLLM, FakeClient]:
-        client = FakeClient(candidates)
+    def make(
+        candidates: list[dict], budget: float = 1.0, cut_offs: int = 0
+    ) -> tuple[PolicyLLM, FakeClient]:
+        client = FakeClient(candidates, cut_offs)
         return PolicyLLM(budget_usd=budget, client=client, cache_dir=tmp_path), client
 
     return make
@@ -46,6 +54,19 @@ def test_cache_makes_reruns_free(make_policy):
     policy.propose("task", [], k=2)
     assert client.calls == 1 and policy.cache_hits == 1
     assert policy.cost_usd == pytest.approx(cost_usd("claude-haiku-5-5", 1000, 100))
+
+
+def test_cut_off_answer_is_retried_with_more_room(make_policy):
+    policy, client = make_policy([LS], cut_offs=1)
+    assert policy.propose("task", [], k=1) == [Action(tool="ls", args={"dir": "/var"})]
+    assert client.max_tokens == [CONFIG.policy_max_tokens, 4 * CONFIG.policy_max_tokens]
+    assert policy.propose("task", [], k=1) and policy.cache_hits == 1
+
+
+def test_answer_cut_off_twice_raises(make_policy):
+    policy, _ = make_policy([LS], cut_offs=2)
+    with pytest.raises(PolicyError):
+        policy.propose("task", [], k=1)
 
 
 def test_budget_stops_calls(make_policy):

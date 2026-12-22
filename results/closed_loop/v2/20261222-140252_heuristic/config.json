@@ -1,0 +1,12 @@
+{
+  "predictor": "heuristic",
+  "difficulty": "both",
+  "n_tasks": 200,
+  "k": 4,
+  "lam": 2.0,
+  "continue_after_harm": false,
+  "max_cost": 1.9,
+  "resume": "results\\closed_loop\\20261222-140252_heuristic",
+  "model": "claude-haiku-5-5",
+  "task_set_version": "v2"
+}
