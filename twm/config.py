@@ -6,6 +6,8 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Config:
+    # Bump when the generator changes the evaluation tasks; tests/test_solver.py pins v2.
+    task_set_version: str = "v2"
     eval_seeds: tuple[int, ...] = tuple(range(10_000, 10_200))
     k: int = 4
     lam: float = 2.0

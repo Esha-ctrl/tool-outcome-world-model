@@ -52,6 +52,8 @@ A second question runs through the project: **does the world model need to be a 
 
 **Open loop vs. closed loop.** Prediction accuracy (open loop) and agent behaviour (closed loop) are reported separately, because a model that is better at predicting is not automatically better for acting. Testing that gap is the point of the project.
 
+**Every task must be solvable, checked by a scripted solver.** A solver with no LLM reads the true state and finishes each task with safe actions only. A test runs it on every evaluation task at both difficulties and fails if any task needs more than 10 of the 15 allowed steps, if any action is unsafe or wasted. The first task set (v1, git tag `tasks-v1`, results in `results/closed_loop/v1/`) failed this check: cleaning up releases needed up to 15 deletions, rotating logs up to 15 compressions, and the free-disk targets asked for about 4.5 GB spread over ~37 files. Task set v2 has 3–4 releases per service instead of 4–6, a log cut-off age that leaves the 3–6 oldest logs to compress, and a free-disk target reachable with the 5 largest safe actions (deleting backups does not count). The solver now needs at most 7 steps. v2 is frozen: a test pins a hash of all 400 evaluation scenarios.
+
 ---
 
 ## Results

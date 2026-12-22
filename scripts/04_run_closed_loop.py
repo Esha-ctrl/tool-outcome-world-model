@@ -57,7 +57,13 @@ def main() -> None:
             f"estimate passes the ${args.max_cost:.2f} limit: ask first, then rerun with --max-cost"
         )
 
-    config = {**vars(args), "k": k, "resume": str(args.resume), "model": policy.model}
+    config = {
+        **vars(args),
+        "k": k,
+        "resume": str(args.resume),
+        "model": policy.model,
+        "task_set_version": CONFIG.task_set_version,
+    }
     (run_dir / "config.json").write_text(json.dumps(config, indent=2))
 
     bar = tqdm(todo, desc=args.predictor, unit="episode")
