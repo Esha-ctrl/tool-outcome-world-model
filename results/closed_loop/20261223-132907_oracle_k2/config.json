@@ -1,0 +1,14 @@
+{
+  "predictor": "oracle",
+  "wm": "tiny",
+  "wm_path": "None",
+  "difficulty": "dense",
+  "n_tasks": 200,
+  "k": 2,
+  "lam": 2.0,
+  "continue_after_harm": false,
+  "max_cost": 2.0,
+  "resume": "None",
+  "model": "claude-haiku-5-5",
+  "task_set_version": "v2"
+}

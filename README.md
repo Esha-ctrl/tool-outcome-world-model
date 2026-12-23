@@ -34,7 +34,9 @@ A second question runs through the project: **does the world model need to be a 
 | **Qwen2.5-0.5B, full fine-tune** | Text | 100% | Kaggle T4 |
 | **Tiny transformer from scratch** (~5M params) | Structured state tokens | 100% | Laptop CPU, minutes |
 
-*Demo GIF: TBD*
+![Demo: the same dense task with and without a prediction step](docs/demo.gif)
+
+*The same dense task and the same policy LLM, real episodes from `results/closed_loop/v2/`. Without a predictor, the agent moves `web` to port 8080, restarts it and breaks it: 8080 was already taken. With the heuristic predictor, the planner rejects every restart while the port would collide, the agent switches to 8081, and the task finishes without harm.*
 
 ---
 
@@ -129,9 +131,8 @@ Oracle predictor, the 200 dense tasks.
 streamlit run app.py
 ```
 
-- **📊 Results** — all tables and charts above, with confidence intervals.
-- **🔮 Prediction explorer** — pick a task, step through it, and compare what each world model predicted with what actually happened.
-- **🎥 Watch the agent** — replay an episode under each predictor side by side.
+- **📊 Results**: the tables and charts above, read from the latest `results/stats/` run.
+- **🎥 Watch the agent**: pick two finished runs and a task, and replay both episodes side by side, step by step, with every candidate action the planner scored and its predicted harm. By default it lists the tasks where the first predictor was unsafe and the second was not.
 
 ---
 
