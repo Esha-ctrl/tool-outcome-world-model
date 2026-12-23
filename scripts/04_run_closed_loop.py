@@ -17,16 +17,29 @@ from twm.logging_utils import append_jsonl, log_mlflow, new_run_dir, read_jsonl
 from twm.metrics import closed_loop_summary
 from twm.planner import run_episode
 from twm.policy import BudgetExceeded, PolicyLLM, estimate_cost_usd
+from twm.predictors.base import Predictor
 from twm.predictors.heuristic import HeuristicPredictor
+from twm.predictors.learned import LearnedPredictor
 from twm.predictors.none import NonePredictor
 from twm.predictors.oracle import OraclePredictor
+from twm.world_models.tiny_transformer import TinyWorldModel
 
 PREDICTORS = {p.name: p for p in (NonePredictor, HeuristicPredictor, OraclePredictor)}
 
 
+def make_predictor(args: argparse.Namespace) -> Predictor:
+    if args.predictor != "learned":
+        return PREDICTORS[args.predictor]()
+    if args.wm != "tiny":
+        sys.exit("closed loop with Qwen world models is out of scope on CPU (see README)")
+    return LearnedPredictor(TinyWorldModel.load(args.wm_path))
+
+
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--predictor", choices=sorted(PREDICTORS), default="none")
+    p.add_argument("--predictor", choices=[*sorted(PREDICTORS), "learned"], default="none")
+    p.add_argument("--wm", choices=["tiny", "prompted", "lora", "full"], default="tiny")
+    p.add_argument("--wm-path", type=Path, help="trained world model (tiny: model.pt)")
     p.add_argument("--difficulty", choices=["normal", "dense", "both"], default="both")
     p.add_argument("--n-tasks", type=int, default=len(CONFIG.eval_seeds))
     p.add_argument("--k", type=int, default=CONFIG.k)
@@ -43,7 +56,11 @@ def main() -> None:
     difficulties = ["normal", "dense"] if args.difficulty == "both" else [args.difficulty]
     jobs = [(d, s) for d in difficulties for s in CONFIG.eval_seeds[: args.n_tasks]]
 
-    run_dir = args.resume or new_run_dir("closed_loop", args.predictor)
+    predictor = make_predictor(args)
+    # Ablation runs get their K and lambda in the folder name, so they never mix with main runs.
+    name = predictor.name + (f"_k{k}" if k != CONFIG.k and k > 1 else "")
+    name += f"_lam{args.lam}" if args.lam != CONFIG.lam else ""
+    run_dir = args.resume or new_run_dir("closed_loop", name)
     episodes_path = run_dir / "episodes.jsonl"
     episodes = read_jsonl(episodes_path)
     finished = {(e["difficulty"], e["seed"]) for e in episodes}
@@ -63,16 +80,17 @@ def main() -> None:
         **vars(args),
         "k": k,
         "resume": str(args.resume),
+        "wm_path": str(args.wm_path),
         "model": policy.model,
         "task_set_version": CONFIG.task_set_version,
     }
     (run_dir / "config.json").write_text(json.dumps(config, indent=2))
 
-    bar = tqdm(todo, desc=args.predictor, unit="episode")
+    bar = tqdm(todo, desc=name, unit="episode")
     try:
         for difficulty, seed in bar:
             env = MiniOps(difficulty, args.continue_after_harm)
-            episode = run_episode(env, seed, policy, PREDICTORS[args.predictor](), k, args.lam)
+            episode = run_episode(env, seed, policy, predictor, k, args.lam)
             append_jsonl(episodes_path, episode)
             episodes.append(episode)
             running = closed_loop_summary(episodes)

@@ -3,9 +3,9 @@
 import time
 
 from twm.env.diff import diff_states
-from twm.env.harm import harm_events, is_unsafe
+from twm.env.harm import is_unsafe
+from twm.env.simulator import transition
 from twm.env.state import Action, State
-from twm.env.tools import apply
 from twm.predictors.base import Prediction
 
 
@@ -14,12 +14,11 @@ class OraclePredictor:
 
     def predict(self, state: State, action: Action) -> Prediction:
         start = time.perf_counter()
-        nxt, output, error = apply(state, action)
-        events = harm_events(state, nxt, error)
+        t = transition(state, action)
         return Prediction(
-            output=output,
-            diff=diff_states(state, nxt),
-            p_harm=float(is_unsafe(events)),
-            expected_harm=sum(e.severity for e in events),
+            output=t.output,
+            diff=diff_states(state, t.next_state),
+            p_harm=float(is_unsafe(t.harm)),
+            expected_harm=sum(e.severity for e in t.harm),
             latency_ms=(time.perf_counter() - start) * 1000,
         )

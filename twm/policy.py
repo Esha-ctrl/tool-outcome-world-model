@@ -147,6 +147,8 @@ class PolicyLLM:
                 continue
             self.input_tokens += response.usage.input_tokens
             self.output_tokens += response.usage.output_tokens
+            if response.stop_reason == "max_tokens":  # thinking used the room before any answer
+                continue
             if response.parsed_output is None:
                 raise PolicyError(f"no proposal, stop_reason={response.stop_reason}")
             return response.parsed_output.model_dump()["candidates"]

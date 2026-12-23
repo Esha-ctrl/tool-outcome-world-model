@@ -6,8 +6,6 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-import mlflow
-
 from twm.config import CONFIG
 
 
@@ -26,7 +24,13 @@ def append_jsonl(path: Path, record: dict[str, Any]) -> None:
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    records = [json.loads(line) for line in lines[:-1]]
+    try:  # a run killed mid-write leaves a cut-off last line; resuming skips it
+        records += [json.loads(line) for line in lines[-1:]]
+    except json.JSONDecodeError:
+        pass
+    return records
 
 
 def git_commit() -> str:
@@ -36,6 +40,8 @@ def git_commit() -> str:
 
 
 def log_mlflow(experiment: str, params: dict[str, Any], metrics: dict[str, float]) -> None:
+    import mlflow  # here, so Qwen training on Kaggle does not need MLflow installed
+
     # MLflow 3.x refuses the plain file store; a SQLite file keeps everything in ./mlruns.
     Path("mlruns").mkdir(exist_ok=True)
     mlflow.set_tracking_uri("sqlite:///mlruns/mlflow.db")

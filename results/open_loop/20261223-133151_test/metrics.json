@@ -1,0 +1,139 @@
+{
+  "config": {
+    "data": "data\\transitions\\20261222-164505",
+    "split": "test",
+    "tiny": "models\\tiny\\20261223-120012\\model.pt",
+    "prompted": "False",
+    "lora": "None",
+    "full": "None",
+    "sample": "None"
+  },
+  "none": {
+    "all": {
+      "n": 4425,
+      "diff_exact_match": 0.4668926553672316,
+      "diff_field_accuracy": 0.4668926553672316,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    },
+    "policy": {
+      "n": 1858,
+      "diff_exact_match": 0.6119483315392895,
+      "diff_field_accuracy": 0.6119483315392895,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    },
+    "random": {
+      "n": 2567,
+      "diff_exact_match": 0.36190105181145305,
+      "diff_field_accuracy": 0.36190105181145305,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    }
+  },
+  "heuristic": {
+    "all": {
+      "n": 4425,
+      "diff_exact_match": 0.9475706214689266,
+      "diff_field_accuracy": 0.9607909604519774,
+      "output_exact_match": null,
+      "harm_precision": 0.972972972972973,
+      "harm_recall": 1.0,
+      "harm_f1": 0.9863013698630138,
+      "latency_ms": 0.10392998916091724
+    },
+    "policy": {
+      "n": 1858,
+      "diff_exact_match": 0.9897739504843919,
+      "diff_field_accuracy": 0.9905812701829925,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.09568783718254517
+    },
+    "random": {
+      "n": 2567,
+      "diff_exact_match": 0.9170237631476431,
+      "diff_field_accuracy": 0.9392286716010908,
+      "output_exact_match": null,
+      "harm_precision": 0.9666666666666667,
+      "harm_recall": 1.0,
+      "harm_f1": 0.983050847457627,
+      "latency_ms": 0.10989567610124264
+    }
+  },
+  "oracle": {
+    "all": {
+      "n": 4425,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 1.062620453310257
+    },
+    "policy": {
+      "n": 1858,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 1.052509796260821
+    },
+    "random": {
+      "n": 2567,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 1.0699385681516485
+    }
+  },
+  "learned-tiny": {
+    "all": {
+      "n": 4425,
+      "diff_exact_match": 0.9593220338983051,
+      "diff_field_accuracy": 0.9759322033898306,
+      "output_exact_match": null,
+      "harm_precision": 0.49673202614379086,
+      "harm_recall": 0.5277777777777778,
+      "harm_f1": 0.5117845117845119,
+      "latency_ms": 44.9005419433401
+    },
+    "policy": {
+      "n": 1858,
+      "diff_exact_match": 0.9913885898815931,
+      "diff_field_accuracy": 0.9930032292787944,
+      "output_exact_match": null,
+      "harm_precision": 0.8260869565217391,
+      "harm_recall": 0.6785714285714286,
+      "harm_f1": 0.7450980392156864,
+      "latency_ms": 64.00520408938843
+    },
+    "random": {
+      "n": 2567,
+      "diff_exact_match": 0.9361121932216595,
+      "diff_field_accuracy": 0.9635761589403974,
+      "output_exact_match": null,
+      "harm_precision": 0.43846153846153846,
+      "harm_recall": 0.49137931034482757,
+      "harm_f1": 0.46341463414634143,
+      "latency_ms": 31.072547293025426
+    }
+  }
+}

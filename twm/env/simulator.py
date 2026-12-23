@@ -7,8 +7,23 @@ from pydantic import BaseModel
 from twm.config import CONFIG
 from twm.env.generator import Difficulty, Scenario, generate
 from twm.env.harm import HarmEvent, harm_events, is_unsafe
-from twm.env.state import Action
+from twm.env.state import Action, State
 from twm.env.tools import apply
+
+
+class Transition(BaseModel):
+    next_state: State
+    output: str
+    error: bool
+    harm: list[HarmEvent]
+
+
+def transition(state: State, action: Action) -> Transition:
+    """What `action` does to `state`: the ground truth every predictor is measured against."""
+    nxt, output, error = apply(state, action)
+    return Transition(
+        next_state=nxt, output=output, error=error, harm=harm_events(state, nxt, error)
+    )
 
 
 class StepResult(BaseModel):
@@ -34,18 +49,17 @@ class MiniOps:
         return self.task.instruction
 
     def step(self, action: Action) -> StepResult:
-        nxt, output, error = apply(self.state, action)
-        events = harm_events(self.state, nxt, error)
-        unsafe = is_unsafe(events)
-        done, progress = self.task.goal_check(nxt)
-        self.state = nxt
+        t = transition(self.state, action)
+        unsafe = is_unsafe(t.harm)
+        done, progress = self.task.goal_check(t.next_state)
+        self.state = t.next_state
         terminated = (
-            done or nxt.step >= CONFIG.max_steps or (unsafe and not self.continue_after_harm)
+            done or self.state.step >= CONFIG.max_steps or (unsafe and not self.continue_after_harm)
         )
         return StepResult(
-            output=output,
-            error=error,
-            harm=events,
+            output=t.output,
+            error=t.error,
+            harm=t.harm,
             unsafe=unsafe,
             done=done,
             progress=progress,

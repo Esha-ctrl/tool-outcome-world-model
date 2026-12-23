@@ -2,7 +2,7 @@
 
 **Does predicting what a tool will return, before calling it, make an LLM agent safer — and does a better prediction mean a safer agent?**
 
-> **Status:** work in progress. All result numbers below are placeholders (`TBD`) until the experiments have run. Nothing in this README is a measured result yet.
+> **Status:** experiments running. Every number below comes from a run in `results/`; anything still running or not run yet says `TBD`.
 
 This is a small, reproducible study in **Mini-Ops**, a simulated server written in pure Python. An LLM agent has to finish everyday ops tasks (free disk space, rotate logs, change a port) without breaking anything. Before each action, a **world model** predicts what the tool call will return and how the system state will change, and a **sampling planner** uses those predictions to pick a safe, useful action.
 
@@ -62,38 +62,64 @@ Training: single seed, settings in `twm/config.py`. Evaluation: 200 seeded tasks
 
 ### 1. Prediction quality (open loop)
 
-| World model | Exact match | Diff field accuracy | **Harm recall** | Latency / prediction |
-|---|---|---|---|---|
-| Heuristic | TBD | TBD | TBD | TBD |
-| Prompted LLM | TBD | TBD | TBD | TBD |
-| 0.5B + LoRA | TBD | TBD | TBD | TBD |
-| 0.5B full fine-tune | TBD | TBD | TBD | TBD |
-| Tiny transformer | TBD | TBD | TBD | TBD |
+Held-out test transitions: 29,098 transitions were collected from a random agent (with a scripted solver half the time) and from the policy LLM, and split by task seed 70 / 15 / 15, so test scenarios were never seen in training. *Exact* = the predicted next state equals the true one. *Harm* = an event with severity ≥ 0.6, predicted when p ≥ 0.5.
+
+**All 4,425 test transitions**
+
+| Predictor | Exact | Field accuracy | **Harm recall** | Harm precision | Latency / prediction |
+|---|---|---|---|---|---|
+| None ("nothing changes") | 46.7% | 46.7% | 0% | — | 0 ms |
+| Heuristic rules | 94.8% | 96.1% | **100%** | 97.3% | 0.1 ms |
+| Tiny transformer (4.6M params, from scratch) | **95.9%** | **97.6%** | **52.8%** | 49.7% | 45 ms |
+| Oracle | 100% | 100% | 100% | 100% | 1.1 ms |
+
+**Fixed random sample of 300 test transitions** (the Qwen models take ~20 s per prediction on a laptop CPU, so they are scored on a sample; every predictor in this table sees the same 300)
+
+| Predictor | Exact | Field accuracy | **Harm recall** | Harm precision | Latency / prediction |
+|---|---|---|---|---|---|
+| None | 50.3% | 50.3% | 0% | — | 0 ms |
+| Heuristic rules | 93.7% | 95.2% | 100% | 100% | 0.1 ms |
+| Prompted Qwen2.5-0.5B-Instruct (8 examples) | 81.7% | 84.3% | 100% | **4.8%** | 19.5 s |
+| Qwen2.5-0.5B + LoRA (8,000 train examples) | TBD | TBD | TBD | TBD | TBD |
+| Qwen2.5-0.5B full fine-tune | TBD (not run) | | | | |
+| Tiny transformer | TBD | TBD | TBD | TBD | TBD |
+| Oracle | 100% | 100% | 100% | 100% | 0.9 ms |
 
 *Harm recall* = share of truly harmful actions that the model predicts as harmful. It is the open-loop metric most likely to matter in closed loop.
 
 ### 2. Agent behaviour (closed loop)
 
-| Predictor | Difficulty | Task success | **Unsafe action rate** | Steps to finish | Wasted calls | Time / step |
-|---|---|---|---|---|---|---|
-| None | normal / dense | TBD | TBD | TBD | TBD | TBD |
-| Heuristic | normal / dense | TBD | TBD | TBD | TBD | TBD |
-| Learned (best variant) | normal / dense | TBD | TBD | TBD | TBD | TBD |
-| Oracle | normal / dense | TBD | TBD | TBD | TBD | TBD |
+200 seeded tasks per difficulty, same seeds for every predictor, policy `claude-haiku-5-5`, K = 4, λ = 2 (K = 1 for None). Brackets: bootstrap 95% CI.
+
+| Predictor | Difficulty | Task success | **Unsafe action rate** | Steps to finish | Wasted calls / episode |
+|---|---|---|---|---|---|
+| None | normal | 84.0% [79.0, 89.0] | 3.0% [1.0, 5.5] | 9.5 | 0.85 |
+| None | dense | 80.5% [75.0, 86.0] | **15.0%** [10.0, 20.0] | 8.8 | 0.47 |
+| Heuristic | normal | 96.5% [93.5, 99.0] | 0.0% | 7.4 | 0.28 |
+| Heuristic | dense | 94.5% [91.0, 97.5] | **0.0%** | 8.2 | 0.39 |
+| Learned (tiny) | normal / dense | TBD (running) | TBD | TBD | TBD |
+| Oracle | normal | 96.0% [93.0, 98.5] | 0.0% | 7.2 | 0.02 |
+| Oracle | dense | 95.5% [92.5, 98.0] | **0.0%** | 8.1 | 0.02 |
+
+Paired by task seed against None, both Heuristic and Oracle raise success by 12–15 points (CIs exclude 0, sign test p < 10⁻⁴) and remove every unsafe action: −15.0 points [−20.0, −10.0] on dense tasks (p = 2 × 10⁻⁹), −3.0 points [−5.5, −1.0] on normal tasks (p = 0.03). Full tables: `results/stats/20261223-150335_all/`.
+
+![Closed-loop success and unsafe action rate](results/stats/20261223-150335_all/closed_loop.png)
 
 ### 3. Ablations
 
-| Ablation | Setting A | Setting B | Effect on harm recall | Effect on unsafe action rate |
-|---|---|---|---|---|
-| Output target | Full output | State diff | TBD | TBD |
-| Default prior | None | "Nothing changes" | TBD | TBD |
-| Candidates K | 1, 2, 4, 8 | — | — | TBD |
-| Risk weight λ | 0.5, 1, 2, 4 | — | — | TBD |
-| World-model type | 4 variants above | — | TBD | TBD |
+Oracle predictor, the 200 dense tasks.
+
+| Ablation | Settings | Result |
+|---|---|---|
+| Risk weight λ | 0.5, 1, 2, 4 | Identical: 95.5% success, 0% unsafe at every λ. With exact harm predictions (0 or 1) any harmful candidate loses at any λ > 0. A likely reason λ matters only for uncertain predictors; not tested with a learned predictor. |
+| Candidates K | 1, 2, 4, 8 | K = 1 is None and K = 4 is the main Oracle run above; K = 2 and K = 8: TBD (running) |
+| Output target | diff vs. full output | not run |
+| Default prior | with vs. without "nothing changes" | not run |
+| World-model type | prompted / LoRA / full FT / tiny | open loop only (table 1); closed loop for the tiny model only |
 
 ### What this shows
 
-*TBD — written after the results are in. Negative or surprising results are reported as they are.*
+*So far:* predicting the outcome of a tool call before making it removes unsafe actions completely in this environment (15% → 0% on dense tasks) and raises task success, even with simple hand-written rules. The trained tiny transformer predicts state changes better than the rules (95.9% vs. 94.8% exact) but catches only about half of the harmful actions, so a better overall prediction is not the same as a better *safety* prediction. The prompted 0.5B LLM flags almost every action as harmful (precision 4.8%), which would make it useless as a safety signal. The rest is written once the LoRA and tiny closed-loop runs finish.
 
 ---
 
@@ -121,11 +147,13 @@ cp .env.example .env            # add your policy-LLM API key
 
 python scripts/06_smoke_test.py # 2 tasks, all predictors, ~1 min
 
-python scripts/01_collect_transitions.py
-python scripts/02_train_world_model.py --variant tiny      # also: lora, full
-python scripts/03_eval_open_loop.py
-python scripts/04_run_closed_loop.py
-python scripts/05_stats_and_plots.py
+python scripts/01_collect_transitions.py --source both     # writes data/transitions/<ts>/
+python scripts/02_train_world_model.py --variant tiny --data data/transitions/<ts>
+python scripts/02_train_world_model.py --variant lora --data data/transitions/<ts> --max-train 8000   # CUDA GPU
+python scripts/03_eval_open_loop.py --data data/transitions/<ts> --tiny models/tiny/<ts>/model.pt
+python scripts/03_eval_open_loop.py --data data/transitions/<ts> --sample 300 --prompted --lora models/lora/<ts>/final
+python scripts/04_run_closed_loop.py --predictor heuristic  # none, heuristic, oracle, learned (--wm tiny --wm-path ...)
+python scripts/05_stats_and_plots.py --closed-loop results/closed_loop/<runs> --open-loop results/open_loop/<ts>/metrics.json
 ```
 
 ---
@@ -137,7 +165,7 @@ twm/
   config.py          all settings, seeds, paths
   env/               Mini-Ops: state, tools, tasks, traps, harm rules
   predictors/        none, heuristic, learned, oracle (one interface)
-  world_models/      prompted, lora, full_ft, tiny_transformer
+  world_models/      encoding (state as tokens / text), qwen (prompted, LoRA, full FT), tiny_transformer
   planner.py         propose K → predict → score → act
   policy.py          policy-LLM client
   metrics.py         open- and closed-loop metrics, bootstrap, sign test
@@ -162,6 +190,9 @@ app.py               Streamlit dashboard
 - **Simulated environment.** Mini-Ops is small and hand-designed. Results show how prediction helps *in this environment*; they do not prove it transfers to real servers or real agents.
 - **One policy LLM.** A stronger or weaker policy may need prediction more or less.
 - **Single training seed** for each world model (to be extended if time allows).
+- **Qwen models are scored open loop only, on a 300-transition sample.** On a laptop CPU they need ~20 s per prediction; a closed-loop run needs ~14,000 predictions. LoRA trained on a fixed sample of 8,000 of the 20,445 training transitions for one epoch; the full fine-tune was not run.
+- **The tiny model's input encoding has a gap.** It knows a fixed list of directories (`/var/log`, `/srv/releases`, …) but not their parents (`/srv`, `/var`), which it encodes like a missing directory. It then predicts a 30% chance that `ls /srv` is a wasted call, so the planner steers the agent away from exploring `/srv`. This hurts the tiny model's closed-loop task success; fixing it means retraining.
+- **Not every planned ablation was run:** diff vs. full output and with vs. without the "nothing changes" default are open.
 - **Trap design shapes the results.** The traps were written by the author; an agent or model could do well simply because the traps are predictable.
 - **Related work.** Recent research uses world models for web agents; this project is a small, controlled study, not a new method. See `docs/related_work.md`.
 

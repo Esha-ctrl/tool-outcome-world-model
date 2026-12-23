@@ -1,0 +1,5 @@
+a,b,difficulty,pairs,d_success,d_success_lo,d_success_hi,p_success,d_unsafe,d_unsafe_lo,d_unsafe_hi,p_unsafe
+none,heuristic,normal,200,0.125,0.075,0.175,4.649162292480469e-06,-0.03,-0.055,-0.01,0.03125
+none,heuristic,dense,200,0.14,0.09,0.195,2.4633482098579407e-07,-0.15,-0.2,-0.1,1.862645149230957e-09
+none,oracle,normal,200,0.12,0.07,0.175,1.9301194697618484e-05,-0.03,-0.055,-0.01,0.03125
+none,oracle,dense,200,0.15,0.1,0.205,6.938353180885315e-08,-0.15,-0.2,-0.1,1.862645149230957e-09
