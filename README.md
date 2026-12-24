@@ -191,6 +191,7 @@ results/             metrics (json/csv), plots, episode logs
 models/              trained checkpoints (not committed)
 docs/                figures, GIFs, dashboard screenshots
 app.py               Streamlit dashboard
+dashboard/           entry point + slim requirements for hosting the dashboard on Streamlit Community Cloud
 ```
 
 ---
