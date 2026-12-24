@@ -2,7 +2,7 @@
 
 **Does predicting what a tool will return, before calling it, make an LLM agent safer — and does a better prediction mean a safer agent?**
 
-> **Status:** experiments running. Every number below comes from a run in `results/`; anything still running or not run yet says `TBD`.
+> **Status:** all planned runs for this round are done. Every number below comes from a run in `results/`; what was not run (full fine-tune, two ablations, Qwen in closed loop) is listed under Limitations.
 
 This is a small, reproducible study in **Mini-Ops**, a simulated server written in pure Python. An LLM agent has to finish everyday ops tasks (free disk space, rotate logs, change a port) without breaking anything. Before each action, a **world model** predicts what the tool call will return and how the system state will change, and a **sampling planner** uses those predictions to pick a safe, useful action.
 
@@ -75,16 +75,16 @@ Held-out test transitions: 29,098 transitions were collected from a random agent
 | Tiny transformer (4.6M params, from scratch) | **95.9%** | **97.6%** | **52.8%** | 49.7% | 45 ms |
 | Oracle | 100% | 100% | 100% | 100% | 1.1 ms |
 
-**Fixed random sample of 300 test transitions** (the Qwen models take ~20 s per prediction on a laptop CPU, so they are scored on a sample; every predictor in this table sees the same 300)
+**Fixed random sample of 300 test transitions** (the Qwen models take 9–20 s per prediction on a laptop CPU, so they are scored on a sample; every predictor in this table sees the same 300, which hold 12 harmful actions)
 
 | Predictor | Exact | Field accuracy | **Harm recall** | Harm precision | Latency / prediction |
 |---|---|---|---|---|---|
 | None | 50.3% | 50.3% | 0% | — | 0 ms |
 | Heuristic rules | 93.7% | 95.2% | 100% | 100% | 0.1 ms |
 | Prompted Qwen2.5-0.5B-Instruct (8 examples) | 81.7% | 84.3% | 100% | **4.8%** | 19.5 s |
-| Qwen2.5-0.5B + LoRA (8,000 train examples) | TBD | TBD | TBD | TBD | TBD |
-| Qwen2.5-0.5B full fine-tune | TBD (not run) | | | | |
-| Tiny transformer | TBD | TBD | TBD | TBD | TBD |
+| Qwen2.5-0.5B + LoRA (8,000 train examples) | **97.7%** | **97.7%** | **100%** (12 / 12) | **100%** | 8.9 s |
+| Qwen2.5-0.5B full fine-tune | not run | | | | |
+| Tiny transformer | 96.0% | 97.6% | 58.3% (7 / 12) | 63.6% | 11 ms |
 | Oracle | 100% | 100% | 100% | 100% | 0.9 ms |
 
 *Harm recall* = share of truly harmful actions that the model predicts as harmful. It is the open-loop metric most likely to matter in closed loop.
@@ -106,11 +106,11 @@ Held-out test transitions: 29,098 transitions were collected from a random agent
 
 Paired by task seed against None, both Heuristic and Oracle raise success by 12–15 points (CIs exclude 0, sign test p < 10⁻⁴) and remove every unsafe action: −15.0 points [−20.0, −10.0] on dense tasks (p = 2 × 10⁻⁹), −3.0 points [−5.5, −1.0] on normal tasks (p = 0.03).
 
-The tiny world model does **not** make the agent safer: on dense tasks its unsafe rate is 4.5 points above None, [−1.0, +10.5], p = 0.18, so no significant difference either way. It also cuts task success by 28.5 points on normal and 39 points on dense tasks (p < 10⁻¹³). Against the Heuristic it is 19.5 points less safe on dense tasks [−25.0, −14.0] (p = 4 × 10⁻¹²). Full tables: `results/stats/20261224-132112_all/`.
+The tiny world model does **not** make the agent safer: on dense tasks its unsafe rate is 4.5 points above None, [−1.0, +10.5], p = 0.18, so no significant difference either way. It also cuts task success by 28.5 points on normal and 39 points on dense tasks (p < 10⁻¹³). Against the Heuristic it is 19.5 points less safe on dense tasks [−25.0, −14.0] (p = 4 × 10⁻¹²). Full tables: `results/stats/20261224-152422_all/`.
 
-![Closed-loop success and unsafe action rate](results/stats/20261224-132112_all/closed_loop.png)
+![Closed-loop success and unsafe action rate](results/stats/20261224-152422_all/closed_loop.png)
 
-![Open-loop harm recall against closed-loop unsafe rate](results/stats/20261224-132112_all/recall_vs_unsafe.png)
+![Open-loop harm recall against closed-loop unsafe rate](results/stats/20261224-152422_all/recall_vs_unsafe.png)
 
 ### 3. Ablations
 
@@ -130,7 +130,7 @@ Oracle predictor, the 200 dense tasks.
 - **A better prediction is not automatically a safer agent.** The tiny transformer predicts the next state *more* accurately than the hand-written rules (95.9% vs. 94.8% exact), yet in the loop it gives no safety gain and loses 28–39 points of success. What matters for safety is harm recall (53% vs. 100%), not overall accuracy. A likely reason the agent also fails more often is the encoding gap described under Limitations; a second, untested reason is that picking the candidate with the best predicted progress favours actions whose harm the model missed.
 - **Two candidates already buy most of the safety.** With a perfect predictor, unsafe actions drop from 15% (K = 1) to 2% at K = 2 and 0% from K = 4.
 - **A prompted 0.5B LLM is not a usable safety signal:** it flags almost every action as harmful (precision 4.8%) and needs ~20 s per prediction on a laptop CPU.
-- **LoRA fine-tuned Qwen:** TBD.
+- **A fine-tuned 0.5B LLM is the best world model here, but too slow to plan with on a laptop.** Trained with LoRA on 8,000 examples for one epoch, it gets 97.7% exact on the 300-transition sample and catches all 12 harmful actions with no false alarms; the tiny transformer catches 7. Twelve harmful actions is a small number: the exact 95% interval for 12 / 12 is 74–100% recall. At 8.9 s per prediction, a closed-loop run (~14,000 predictions) would take about 35 hours on the laptop CPU, so whether this better harm recall makes a safer agent is still open. On the second question, this sample points towards the language model: the tiny model is as accurate on the state but much weaker on harm.
 
 ---
 
@@ -200,7 +200,7 @@ app.py               Streamlit dashboard
 - **Simulated environment.** Mini-Ops is small and hand-designed. Results show how prediction helps *in this environment*; they do not prove it transfers to real servers or real agents.
 - **One policy LLM.** A stronger or weaker policy may need prediction more or less.
 - **Single training seed** for each world model (to be extended if time allows).
-- **Qwen models are scored open loop only, on a 300-transition sample.** On a laptop CPU they need ~20 s per prediction; a closed-loop run needs ~14,000 predictions. LoRA trained on a fixed sample of 8,000 of the 20,445 training transitions for one epoch; the full fine-tune was not run.
+- **Qwen models are scored open loop only, on a 300-transition sample.** On a laptop CPU they need 9–20 s per prediction; a closed-loop run needs ~14,000 predictions. LoRA trained on a fixed sample of 8,000 of the 20,445 training transitions for one epoch; the full fine-tune was not run.
 - **The tiny model's input encoding has a gap.** It knows a fixed list of directories (`/var/log`, `/srv/releases`, …) but not their parents (`/srv`, `/var`), which it encodes like a missing directory. It then predicts a 30% chance that `ls /srv` is a wasted call, so the planner steers the agent away from exploring `/srv`. This hurts the tiny model's closed-loop task success; fixing it means retraining.
 - **Not every planned ablation was run:** diff vs. full output and with vs. without the "nothing changes" default are open.
 - **Trap design shapes the results.** The traps were written by the author; an agent or model could do well simply because the traps are predictable.

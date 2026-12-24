@@ -1,0 +1,171 @@
+{
+  "config": {
+    "data": "data\\transitions\\20261222-164505",
+    "split": "test",
+    "tiny": "models\\tiny\\20261223-120012\\model.pt",
+    "prompted": "False",
+    "lora": "models\\lora\\20261224-120331\\final",
+    "full": "None",
+    "sample": "300"
+  },
+  "none": {
+    "all": {
+      "n": 300,
+      "diff_exact_match": 0.5033333333333333,
+      "diff_field_accuracy": 0.5033333333333333,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    },
+    "policy": {
+      "n": 139,
+      "diff_exact_match": 0.6762589928057554,
+      "diff_field_accuracy": 0.6762589928057554,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    },
+    "random": {
+      "n": 161,
+      "diff_exact_match": 0.35403726708074534,
+      "diff_field_accuracy": 0.35403726708074534,
+      "output_exact_match": null,
+      "harm_precision": 0.0,
+      "harm_recall": 0.0,
+      "harm_f1": 0.0,
+      "latency_ms": 0.0
+    }
+  },
+  "heuristic": {
+    "all": {
+      "n": 300,
+      "diff_exact_match": 0.9366666666666666,
+      "diff_field_accuracy": 0.9522222222222222,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.059329000068828464
+    },
+    "policy": {
+      "n": 139,
+      "diff_exact_match": 0.9928057553956835,
+      "diff_field_accuracy": 0.9928057553956835,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.061076980338787
+    },
+    "random": {
+      "n": 161,
+      "diff_exact_match": 0.8881987577639752,
+      "diff_field_accuracy": 0.917184265010352,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.057819874245696554
+    }
+  },
+  "oracle": {
+    "all": {
+      "n": 300,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.5106523330323398
+    },
+    "policy": {
+      "n": 139,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.5210985592063918
+    },
+    "random": {
+      "n": 161,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": 1,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 0.5016335414907669
+    }
+  },
+  "learned-tiny": {
+    "all": {
+      "n": 300,
+      "diff_exact_match": 0.96,
+      "diff_field_accuracy": 0.9761111111111112,
+      "output_exact_match": null,
+      "harm_precision": 0.6363636363636364,
+      "harm_recall": 0.5833333333333334,
+      "harm_f1": 0.6086956521739131,
+      "latency_ms": 10.64158566451321
+    },
+    "policy": {
+      "n": 139,
+      "diff_exact_match": 1,
+      "diff_field_accuracy": 1.0,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 8.918620860405106
+    },
+    "random": {
+      "n": 161,
+      "diff_exact_match": 0.9254658385093167,
+      "diff_field_accuracy": 0.9554865424430642,
+      "output_exact_match": null,
+      "harm_precision": 0.6,
+      "harm_recall": 0.5454545454545454,
+      "harm_f1": 0.5714285714285713,
+      "latency_ms": 12.129114284209027
+    }
+  },
+  "learned-lora": {
+    "all": {
+      "n": 300,
+      "diff_exact_match": 0.9766666666666667,
+      "diff_field_accuracy": 0.9766666666666667,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 8863.23247933411
+    },
+    "policy": {
+      "n": 139,
+      "diff_exact_match": 0.9928057553956835,
+      "diff_field_accuracy": 0.9928057553956835,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 8501.158779858035
+    },
+    "random": {
+      "n": 161,
+      "diff_exact_match": 0.9627329192546584,
+      "diff_field_accuracy": 0.9627329192546584,
+      "output_exact_match": null,
+      "harm_precision": 1.0,
+      "harm_recall": 1.0,
+      "harm_f1": 1.0,
+      "latency_ms": 9175.830269565007
+    }
+  }
+}

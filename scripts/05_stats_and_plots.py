@@ -177,7 +177,8 @@ def main() -> None:
             if name != "config":
                 set_name = f"{m['config']['split']} (sample {m['config'].get('sample', 'None')})"
                 open_rows.append({"predictor": name, "eval_set": set_name, **res["all"]})
-    open_table = pd.DataFrame(open_rows)
+    # Baselines are rescored in every open-loop run on the same sample; keep one row each.
+    open_table = pd.DataFrame(open_rows).drop_duplicates(["predictor", "eval_set"])
     open_table.to_csv(out / "open_loop.csv", index=False)
 
     full = open_table[open_table.eval_set.str.endswith("None)")].set_index("predictor")
