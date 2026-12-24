@@ -140,8 +140,13 @@ Oracle predictor, the 200 dense tasks.
 streamlit run app.py
 ```
 
-- **📊 Results**: the tables and charts above, read from the latest `results/stats/` run.
-- **🎥 Watch the agent**: pick two finished runs and a task, and replay both episodes side by side, step by step, with every candidate action the planner scored and its predicted harm. By default it lists the tasks where the first predictor was unsafe and the second was not.
+- **🍿 Start here**: the project in plain English for non-technical readers: the idea in three pictures, a "would you delete this file?" quiz built on a real trap, and the four predictors as contestants, each with a grid of 100 hard jobs.
+- **🏁 Overview**: the headline numbers, the three findings, the demo GIF and how one step works.
+- **📊 Results**: interactive versions of the charts above (closed loop with CIs, harm recall vs. unsafe rate, the K ablation, open-loop accuracy and latency), read from the latest `results/stats/` run.
+- **🎥 Watch the agent**: pick two finished runs and a task, then drag a slider to step through both episodes side by side. Each step shows the server (disk, services, task progress), every candidate the planner scored with its predicted harm, and where the planner blocked a harmful action. By default it lists the tasks where the first predictor was unsafe and the second was not.
+- **🎮 Play it yourself**: be the agent on any task. Try the hidden trap actions or build your own, compare what no predictor and the rules predict with what really happens, then run it and try to finish without breaking anything.
+
+The dashboard reads only `results/` and `docs/` and makes no API calls. `dashboard/streamlit_app.py` is the entry point for Streamlit Community Cloud.
 
 ---
 
