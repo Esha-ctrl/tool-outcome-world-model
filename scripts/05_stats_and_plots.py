@@ -83,8 +83,9 @@ def recall_figure(points: pd.DataFrame, out: Path) -> None:
     fig, ax = plt.subplots(figsize=(5.5, 3.8))
     err = [points.unsafe - points.unsafe_lo, points.unsafe_hi - points.unsafe]
     ax.errorbar(points.recall, points.unsafe, yerr=err, fmt="o", color="#257de0", ms=8, capsize=3)
-    for p in points.itertuples():
-        ax.annotate(p.predictor, (p.recall, p.unsafe), xytext=(8, 6), textcoords="offset points")
+    for (recall, unsafe), group in points.groupby(["recall", "unsafe"]):  # one label per spot
+        label = ", ".join(group.predictor)
+        ax.annotate(label, (recall, unsafe), xytext=(-8, 8), textcoords="offset points", ha="right")
     ax.set_xlabel("harm recall on held-out transitions (open loop)", color=MUTED)
     ax.set_ylabel("unsafe action rate, dense tasks", color=MUTED)
     ax.set_title("Better harm prediction, fewer unsafe actions?", color=TEXT, loc="left")
@@ -161,7 +162,7 @@ def main() -> None:
     comparisons.to_csv(out / "comparisons.csv", index=False)
 
     dense = lambda r: r.episodes[r.episodes.difficulty == "dense"]
-    k_runs = [r for r in default if r.label in ("none", "oracle")]
+    k_runs = [r for r in runs if r.lam == CONFIG.lam and r.label in ("none", "oracle")]
     k_table = pd.DataFrame([{"k": r.k, **rates(dense(r))} for r in k_runs]).sort_values("k")
     k_table.to_csv(out / "ablation_k.csv", index=False)
     k_figure(k_table, out / "ablation_k.png")

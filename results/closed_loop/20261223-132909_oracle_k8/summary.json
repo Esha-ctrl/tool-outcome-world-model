@@ -1,0 +1,17 @@
+{
+  "dense": {
+    "episodes": 200,
+    "success_rate": 0.94,
+    "unsafe_rate": 0,
+    "steps_to_finish": 7.824468085106383,
+    "wasted_calls": 0,
+    "seconds_per_step": 3.2277599220939206
+  },
+  "policy": {
+    "calls": 1617,
+    "cache_hits": 108,
+    "input_tokens": 2339937,
+    "output_tokens": 1140549,
+    "cost_usd": 0.8042682
+  }
+}

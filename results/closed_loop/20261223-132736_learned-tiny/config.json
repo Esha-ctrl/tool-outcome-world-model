@@ -1,0 +1,14 @@
+{
+  "predictor": "learned",
+  "wm": "tiny",
+  "wm_path": "models\\tiny\\20261223-120012\\model.pt",
+  "difficulty": "both",
+  "n_tasks": 200,
+  "k": 4,
+  "lam": 2.0,
+  "continue_after_harm": false,
+  "max_cost": 1.0,
+  "resume": "results\\closed_loop\\20261223-132736_learned-tiny",
+  "model": "claude-haiku-5-5",
+  "task_set_version": "v2"
+}

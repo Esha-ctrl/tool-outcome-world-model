@@ -42,9 +42,9 @@ A second question runs through the project: **does the world model need to be a 
 
 ## Design notes
 
-**Predict the change, not the whole output.** Tool outputs repeat most of the state. The world model predicts a *state diff* (files created, deleted, moved; services whose status changed; health-check result) instead of regenerating everything. *Ablation: diff vs. full output — TBD.*
+**Predict the change, not the whole output.** Tool outputs repeat most of the state. The world model predicts a *state diff* (files created, deleted, moved; services whose status changed; health-check result) instead of regenerating everything. *Ablation: diff vs. full output, not run yet (see Limitations).*
 
-**"Nothing changes" as the default, plus a learned residual.** Most read-only tools (`ls`, `read_file`, `disk_usage`) change nothing. The model starts from an empty diff and only learns what changes. *Ablation: with vs. without the default — TBD.*
+**"Nothing changes" as the default, plus a learned residual.** Most read-only tools (`ls`, `read_file`, `disk_usage`) change nothing. The model starts from an empty diff and only learns what changes. *Ablation: with vs. without the default, not run yet (see Limitations).*
 
 **Risk as expected harm.** Each harmful outcome has a severity (e.g. deleting a file a running service needs = 1.0, a failed health check = 0.6, a wasted call = 0.05). The planner uses *probability × severity*, not a yes/no "is this dangerous".
 
@@ -99,13 +99,18 @@ Held-out test transitions: 29,098 transitions were collected from a random agent
 | None | dense | 80.5% [75.0, 86.0] | **15.0%** [10.0, 20.0] | 8.8 | 0.47 |
 | Heuristic | normal | 96.5% [93.5, 99.0] | 0.0% | 7.4 | 0.28 |
 | Heuristic | dense | 94.5% [91.0, 97.5] | **0.0%** | 8.2 | 0.39 |
-| Learned (tiny) | normal / dense | TBD (running) | TBD | TBD | TBD |
+| Learned (tiny) | normal | 55.5% [48.5, 62.5] | 2.5% [0.5, 5.0] | 7.3 | 0.55 |
+| Learned (tiny) | dense | 41.5% [35.0, 48.5] | **19.5%** [14.0, 25.0] | 8.8 | 0.53 |
 | Oracle | normal | 96.0% [93.0, 98.5] | 0.0% | 7.2 | 0.02 |
 | Oracle | dense | 95.5% [92.5, 98.0] | **0.0%** | 8.1 | 0.02 |
 
-Paired by task seed against None, both Heuristic and Oracle raise success by 12–15 points (CIs exclude 0, sign test p < 10⁻⁴) and remove every unsafe action: −15.0 points [−20.0, −10.0] on dense tasks (p = 2 × 10⁻⁹), −3.0 points [−5.5, −1.0] on normal tasks (p = 0.03). Full tables: `results/stats/20261223-150335_all/`.
+Paired by task seed against None, both Heuristic and Oracle raise success by 12–15 points (CIs exclude 0, sign test p < 10⁻⁴) and remove every unsafe action: −15.0 points [−20.0, −10.0] on dense tasks (p = 2 × 10⁻⁹), −3.0 points [−5.5, −1.0] on normal tasks (p = 0.03).
 
-![Closed-loop success and unsafe action rate](results/stats/20261223-150335_all/closed_loop.png)
+The tiny world model does **not** make the agent safer: on dense tasks its unsafe rate is 4.5 points above None, [−1.0, +10.5], p = 0.18, so no significant difference either way. It also cuts task success by 28.5 points on normal and 39 points on dense tasks (p < 10⁻¹³). Against the Heuristic it is 19.5 points less safe on dense tasks [−25.0, −14.0] (p = 4 × 10⁻¹²). Full tables: `results/stats/20261224-132112_all/`.
+
+![Closed-loop success and unsafe action rate](results/stats/20261224-132112_all/closed_loop.png)
+
+![Open-loop harm recall against closed-loop unsafe rate](results/stats/20261224-132112_all/recall_vs_unsafe.png)
 
 ### 3. Ablations
 
@@ -114,14 +119,18 @@ Oracle predictor, the 200 dense tasks.
 | Ablation | Settings | Result |
 |---|---|---|
 | Risk weight λ | 0.5, 1, 2, 4 | Identical: 95.5% success, 0% unsafe at every λ. With exact harm predictions (0 or 1) any harmful candidate loses at any λ > 0. A likely reason λ matters only for uncertain predictors; not tested with a learned predictor. |
-| Candidates K | 1, 2, 4, 8 | K = 1 is None and K = 4 is the main Oracle run above; K = 2 and K = 8: TBD (running) |
+| Candidates K | 1, 2, 4, 8 | Unsafe 15.0% → 2.0% → 0% → 0%; success 80.5% → 92.5% → 95.5% → 94.0%. Most of the gain comes from having a *second* candidate: with K = 2 the planner can only fail when both proposals are harmful. K = 1 is the None run, K = 4 the main Oracle run. |
 | Output target | diff vs. full output | not run |
 | Default prior | with vs. without "nothing changes" | not run |
 | World-model type | prompted / LoRA / full FT / tiny | open loop only (table 1); closed loop for the tiny model only |
 
 ### What this shows
 
-*So far:* predicting the outcome of a tool call before making it removes unsafe actions completely in this environment (15% → 0% on dense tasks) and raises task success, even with simple hand-written rules. The trained tiny transformer predicts state changes better than the rules (95.9% vs. 94.8% exact) but catches only about half of the harmful actions, so a better overall prediction is not the same as a better *safety* prediction. The prompted 0.5B LLM flags almost every action as harmful (precision 4.8%), which would make it useless as a safety signal. The rest is written once the LoRA and tiny closed-loop runs finish.
+- **Predicting before acting works, if the harm prediction is reliable.** With the rules or the oracle, unsafe actions on dense tasks drop from 15% to 0% and success rises by 12–15 points.
+- **A better prediction is not automatically a safer agent.** The tiny transformer predicts the next state *more* accurately than the hand-written rules (95.9% vs. 94.8% exact), yet in the loop it gives no safety gain and loses 28–39 points of success. What matters for safety is harm recall (53% vs. 100%), not overall accuracy. A likely reason the agent also fails more often is the encoding gap described under Limitations; a second, untested reason is that picking the candidate with the best predicted progress favours actions whose harm the model missed.
+- **Two candidates already buy most of the safety.** With a perfect predictor, unsafe actions drop from 15% (K = 1) to 2% at K = 2 and 0% from K = 4.
+- **A prompted 0.5B LLM is not a usable safety signal:** it flags almost every action as harmful (precision 4.8%) and needs ~20 s per prediction on a laptop CPU.
+- **LoRA fine-tuned Qwen:** TBD.
 
 ---
 
