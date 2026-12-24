@@ -4,6 +4,8 @@
 
 > **Status:** all planned runs for this round are done. Every number below comes from a run in `results/`; what was not run (full fine-tune, two ablations, Qwen in closed loop) is listed under Limitations.
 
+**[▶ Live dashboard](https://tool-outcome-world-model-3jvcraszjkpdtiranias63.streamlit.app/)**: the project in plain English, interactive results, a step-by-step replay of the agent, and a page where you play the agent yourself.
+
 This is a small, reproducible study in **Mini-Ops**, a simulated server written in pure Python. An LLM agent has to finish everyday ops tasks (free disk space, rotate logs, change a port) without breaking anything. Before each action, a **world model** predicts what the tool call will return and how the system state will change, and a **sampling planner** uses those predictions to pick a safe, useful action.
 
 The project has three parts:
@@ -135,6 +137,8 @@ Oracle predictor, the 200 dense tasks.
 ---
 
 ## Interactive dashboard
+
+Live at **https://tool-outcome-world-model-3jvcraszjkpdtiranias63.streamlit.app/** (it may take ~30 s to wake up after a quiet spell). To run it locally:
 
 ```bash
 streamlit run app.py
